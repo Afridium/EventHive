@@ -1,24 +1,12 @@
-import express, { type Request, type Response } from 'express';
-import cors from 'cors';
-import cookieParser from 'cookie-parser';
-import config from './config/env';
-const app = express();
+import app from "./app";
+import { initDB } from "./config/db";
+import config from "./config/env";
 
-app.use(express.json());
-app.use(cors());
-app.use(cookieParser());
+const main = async () => {
+    initDB();
+    app.listen(config.port, () => {
+        console.log(`Server is running at the port ${config.port}`);
+    })
+}
 
-//API
-//app.use('/api/v1/auth');
-// app.use('/api/v1/booking');
-// app.use('/api/v1/event');
-
-app.get("/", (req: Request, res:Response) => {
-    res.send({
-        message: "Server is working so far"
-    });
-})
-
-app.listen(config.port, () => {
-    console.log(`Server is running at the port ${config.port}`);
-})
+main();
