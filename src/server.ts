@@ -4,8 +4,8 @@ import config from "./config/env";
 
 const main = async () => {
     initDB();
-    app.listen(config.port, () => {
-        console.log(`Server is running at the port ${config.port}`);
+    app.listen(config.PORT, () => {
+        console.log(`Server is running at the port ${config.PORT}`);
     })
 }
 

@@ -2,7 +2,7 @@ import { Pool } from "pg";
 import config from "./env";
 
 export const pool = new Pool({
-    connectionString: config.DB_POOL_URL
+    connectionString: config.DATABASE_URL
 })
 
 export const initDB = async () => {
