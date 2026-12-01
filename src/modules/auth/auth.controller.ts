@@ -9,29 +9,62 @@ const signUpUser = async (req: Request, res: Response) => {
             "message": "User registered successfully",
             "data": result.rows[0]
         })
-    } catch (error) {
-        res.status(400).json({
-            "success": false,
-            "message": "Sign Up Failed",
-            "error": error
-        })
+    } catch (error: any) {
+        if (error.message === "Validation") {
+            return res.status(400).json({
+                success: false,
+                message: "Name, email and password are required",
+            });
+        }
+        if (error.code === "22001") {
+            return res.status(400).json({
+                success: false,
+                message: "Name must be at most 64 characters and email at most 255 characters",
+            });
+        }
+        if (error.code === "23505") {
+            return res.status(409).json({
+                success: false,
+                message: "Email already registered",
+            });
+        }
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+        });
     }
 }
 
-const signInUser = async(req: Request, res:Response) => {
-    try{
+const signInUser = async (req: Request, res: Response) => {
+    try {
         const result = await authService.signInUserInDb(req.body);
-        res.status(200).json({
+        return res.status(200).json({
             "success": true,
             "message": "Login Successful",
-            "token": result.token,
-            "data": result.user.rows[0]
+            "data": {
+                "token": result.token,
+                "id": result.user.rows[0].id,
+                "name": result.user.rows[0].name,
+                "email": result.user.rows[0].email,
+                "role": result.user.rows[0].role
+            }
         })
-    }catch(error){
-         res.status(400).json({
-            "success": false,
-            "message": "Sign Up Failed",
-            "error": error
+    } catch (error: any) {
+        if(error.message === "Validation"){
+            return res.status(400).json({
+                "success": false,
+                "message": "Email and password are required"
+            })
+        }
+        if(error.message === "Invalid_Credentials"){
+            return res.status(401).json({
+                "success": false,
+                "message": "Invalid email or password"
+            })
+        }
+        return res.status(500).json({
+            "success":false,
+            "message": "Internal Server Error"
         })
     }
 }
