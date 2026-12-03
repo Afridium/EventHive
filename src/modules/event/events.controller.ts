@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { eventsService } from "./events.service";
+import { handleError } from "../../utils/errorHandler";
 
 const postEvent = async (req: Request, res: Response) => {
     try {
@@ -14,16 +15,29 @@ const postEvent = async (req: Request, res: Response) => {
             "data": result.rows[0]
         })
     } catch (error: any) {
-       if(error.message === 'Validation'){
-        return res.status(400).json({
-            "success": false,
-            "message": "Invalid or missing fields"
-        })
-       }
-       return res.status(500).json({
-        "success": false,
-        "message": "Internal Server Error"
-       })
+        if (error.message === 'Invalid_Title') {
+            return handleError(res, 400, "Validation Error", "title", "Title Required")
+        }
+        if (error.message === 'Invalid_Description') {
+            return handleError(res, 400, "Validation Error", "description", "Description Required")
+        }
+        if (error.message === 'Invalid_Category') {
+            return handleError(res, 400, "Validation Error", "category", "Category Required")
+        }
+        if (error.message === 'Invalid_Location') {
+            return handleError(res, 400, "Validation Error", "location", "Location Required")
+        }
+        if (error.message === 'Invalid_Date') {
+            return handleError(res, 400, "Validation Error", "date", "Must be a valid date")
+        }
+        if (error.message === 'Invalid_Total_Seats') {
+            return handleError(res, 400, "Validation Error", "total_seats", "Must be an integer and greater than 0")
+        }
+        if (error.message === 'Invalid_Price') {
+            return handleError(res, 400, "Validation Error", "price", "Must be a number, 0 or more")
+        }
+
+        return handleError(res, 500, "Internal Server Error")
     }
 }
 
@@ -39,29 +53,20 @@ const getAllEvent = async (req: Request, res: Response) => {
             }
         )
     } catch (error) {
-        return res.status(500).json({
-            "success": false,
-            "message": "Internal Server Error"
-        })
+        return handleError(res, 500, "Internal Server Error")
     }
 }
 
 const getEventByID = async (req: Request, res: Response) => {
 
     try {
-        const { id } = req.params;
-        if (!/^\d+$/.test(id as string)) {
-            return res.status(400).json({
-                "success": false,
-                "message": "Invalid event ID"
-            })
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return handleError(res, 400, "Validation Error", "id", "Must be a positive integer");
         }
-        const result = await eventsService.getEventsFromDBbyID(id as string);
+        const result = await eventsService.getEventsFromDBbyID(id);
         if (result.rowCount === 0) {
-            return res.status(404).json({
-                "success": false,
-                "message": "Event Not Found",
-            })
+            return handleError(res, 404, "Event Not Found", "id", "No Event with this id");
         }
         const { organizer_user_id, organizer_name, organizer_email, created_at, updated_at, ...eventData } = result.rows[0];
         res.status(200).json({
@@ -79,11 +84,7 @@ const getEventByID = async (req: Request, res: Response) => {
             }
         })
     } catch (error) {
-        return res.status(404).json({
-            "success": false,
-            "message": "Event not found",
-            "error": error
-        })
+        return handleError(res, 500, "Internal Server Error");
     }
 }
 
@@ -107,31 +108,27 @@ const updateEvent = async (req: Request, res: Response) => {
     } catch (error: any) {
         switch (error.message) {
             case "Event_Not_Found":
-                return res.status(404).json({
-                    "success": false,
-                    "message": "Event not found"
-                })
+                return handleError(res, 400, "Validation Error", "id", "No Event With This Id")
             case "Forbidden":
-                return res.status(403).json({
-                    "success": false,
-                    "message": "Not the owner"
-                })
+                return handleError(res, 403, "Forbidden", "id", "You are not the owner of this event")
             case "Empty_Body":
-            case "Validation":
-                return res.status(400).json({
-                    "success": false,
-                    "message": "Invalid or missing fields"
-                })
+                return handleError(res, 400, "Validation Error", "id", "Atleast one field is required");
+            case "Invalid_Title":
+                return handleError(res, 400, "Validation Error", "title", "Title must be non empty")
+            case "Invalid_Description":
+                return handleError(res, 400, "Validation Error", "description", "Description must be non empty")
+            case "Invalid_Category":
+                return handleError(res, 400, "Validation Error", "category", "Category must be non empty")
+            case "Invalid_Location":
+                return handleError(res, 400, "Validation Error", "location", "Location must be non empty")
+            case "Invalid_Total_Seats":
+                return handleError(res, 400, "Validation Error", "total_seats", "Must be an integer greater than 0")
+            case "Invalid_Price":
+                return handleError(res, 400, "Validation Error", "price", "Must be a number, 0 or more")
             case "Invalid_Seats":
-                return res.status(400).json({
-                    "success": false,
-                    "message": "total_seats cannot be lower than tickets already sold"
-                })
+                return handleError(res, 400, "Validation Error", "total_seats", "Cannot be lower than tickets already sold")
             default:
-                return res.status(500).json({
-                    "success": false,
-                    "message": "Internal Server Error"
-                })
+                return handleError(res, 500, "Internal Server Error");
         }
     }
 
@@ -142,10 +139,7 @@ const deleteEvent = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         if (!req.user) {
-            return res.status(401).json({
-                "success": false,
-                "message": "Unauthorized"
-            })
+            return handleError(res, 401, "Unauthorized");
         }
         const result = await eventsService.deleteEventinDB(id as string, req.user.id);
         res.status(200).json(
@@ -158,25 +152,16 @@ const deleteEvent = async (req: Request, res: Response) => {
     } catch (error: any) {
         switch (error.message) {
             case "Event_Not_Found":
-                return res.status(404).json({
-                    "success": false,
-                    "message": "Event Not Found"
-                });
+                return handleError(res, 404, "Event not found", "id", "No Event with this id");
+            case "Invalid_Id":
+                return handleError(res, 400, "Validation Error", "id", "Must be a positive integer");
             case "Forbidden":
-                return res.status(403).json({
-                    "success": false,
-                    "message": "Not the owner"
-                });
+                return handleError(res, 403, "Forbidden", "id", "You are not the owner of this event");
             case "Has_Confirmed_Bookings":
-                return res.status(400).json({
-                    "success": false,
-                    "message": "Event has confirmed bookings and cannot be deleted"
-                })
+                return handleError(res, 400, "Event has confirmed bookings", "id", "Cannot delete and event with confirmed bookings");
             default:
-                return res.status(500).json({
-                    "success": false,
-                    "message": "Internal Server Error"
-                })
+                return handleError(res, 500, "Internal Server Error");
+
         }
     }
 

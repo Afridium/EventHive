@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { authService } from "./auth.service";
+import { handleError } from "../../utils/errorHandler";
 
 const signUpUser = async (req: Request, res: Response) => {
     try {
@@ -10,28 +11,25 @@ const signUpUser = async (req: Request, res: Response) => {
             "data": result.rows[0]
         })
     } catch (error: any) {
-        if (error.message === "Validation") {
-            return res.status(400).json({
-                success: false,
-                message: "Name, email and password are required",
-            });
+        if (error.message === "Invalid_Name") {
+            return handleError(res, 400, "Validation Error", "name", "Name Required");
         }
-        if (error.code === "22001") {
-            return res.status(400).json({
-                success: false,
-                message: "Name must be at most 64 characters and email at most 255 characters",
-            });
+        if(error.message === "Invalid_Email"){
+            return handleError(res, 400, "Validation Error", "email", "Email Required");
         }
-        if (error.code === "23505") {
-            return res.status(409).json({
-                success: false,
-                message: "Email already registered",
-            });
+        if(error.message === "Invalid_Password"){
+            return handleError(res, 400, "Validation Error", "password", "Password Required");
         }
-        return res.status(500).json({
-            success: false,
-            message: "Internal Server Error",
-        });
+        if(error.message === "Invalid_Role"){
+            return handleError(res, 400, "Validation Error", "role", "Role must be either attendee or organizer");
+        }
+        if(error.code === "22001"){
+            return handleError(res, 400, "Validation Error", "body", "Name must be at most 64 characters and email at most 255 characters");
+        }
+        if(error.code === "23505"){
+            return handleError(res, 409, "Conflict", "email", "Email is already registered");
+        }
+        handleError(res, 500, "Internal Server Error");
     }
 }
 
@@ -50,22 +48,19 @@ const signInUser = async (req: Request, res: Response) => {
             }
         })
     } catch (error: any) {
-        if(error.message === "Validation"){
-            return res.status(400).json({
-                "success": false,
-                "message": "Email and password are required"
-            })
+        if(error.message === "Invalid_Email"){
+            return handleError(res, 400, "Validation Error", "email", "Email Required");
+        }
+        if(error.message === "Invalid_Password"){
+            return handleError(res, 400, "Validation Error", "password", "Password Required");
+        }
+        if(error.message === "No_User_Found_With_This_Email"){
+            return handleError(res, 404, "Not Found", "email", "No user found with this email");
         }
         if(error.message === "Invalid_Credentials"){
-            return res.status(401).json({
-                "success": false,
-                "message": "Invalid email or password"
-            })
+            return handleError(res, 401, "Validation Error", "password", "Password doesnt match");
         }
-        return res.status(500).json({
-            "success":false,
-            "message": "Internal Server Error"
-        })
+        handleError(res, 500, "Internal Server Error");
     }
 }
 

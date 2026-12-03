@@ -2,17 +2,18 @@ import type { NextFunction, Request, Response } from "express";
 import jwt, { type JwtPayload } from 'jsonwebtoken';
 import config from "../config/env";
 import { pool } from "../config/db";
+import { handleError } from "../utils/errorHandler";
 
 export const authMiddleware = (...roles: any) => {
     return async (req: Request, res: Response, next: NextFunction) => {
         const header = req.headers.authorization;
         if (!header) {
-            return res.status(401).json({ message: "Unauthorized hehe" })
+            return handleError(res, 401, "Unauthorized");
         }
         try {
             const token = header.startsWith("Bearer ") ? header.split(' ')[1] : header;
             if (!token) {
-                return res.status(401).json({ message: "Unauthorized" })
+                return handleError(res, 401, "Unauthorized");
             }
             const decode = jwt.verify(token as string, config.JWT_SECRET) as JwtPayload;
             const findUser = await pool.query(`
@@ -25,15 +26,12 @@ export const authMiddleware = (...roles: any) => {
                 })
             }
             if(roles.length && !roles.includes(findUser.rows[0].role)){
-                return res.status(401).json({ message: "Unauthorized" })
+                return handleError(res, 401, "Unauthorized");
             }
             req.user = decode;
             next();
         } catch (error) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid or expired token"
-            })
+            return handleError(res, 401, "Unauthorized");
         }
     }
 }

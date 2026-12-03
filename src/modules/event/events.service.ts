@@ -6,25 +6,25 @@ const postEventInDB = async (payload: IEvents, id: number) => {
     const { title, description, category, date, location, total_seats, price } = payload;
 
     if (typeof title !== "string" || title.trim() === "") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Title");
     }
     if (typeof description !== "string" || description.trim() === "") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Description");
     }
     if (typeof category !== "string" || category.trim() === "") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Category");
     }
     if (typeof location !== "string" || location.trim() == "") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Location");
     }
     if (typeof date !== "string" || Number.isNaN(Date.parse(date))) {
-        throw new Error("Validation");
+        throw new Error("Invalid_Date");
     }
     if (!Number.isInteger(total_seats) || total_seats <= 0) {
-        throw new Error("Validation");
+        throw new Error("Invalid_Total_Seats");
     }
     if (typeof price !== "number" || Number.isNaN(price) || price < 0) {
-        throw new Error("Validation");
+        throw new Error("Invalid_Price");
     }
 
     const available_seats = total_seats;
@@ -55,7 +55,7 @@ const getEventsFromDB = async (searchParam?: string) => {
     return result;
 }
 
-const getEventsFromDBbyID = async (payload: string) => {
+const getEventsFromDBbyID = async (payload: number) => {
     const id = payload;
     const result = await pool.query(`
         SELECT events.*, users.id as organizer_user_id, users.name as organizer_name, users.email as organizer_email
@@ -88,16 +88,25 @@ const updateEventInDB = async (payload: Partial<IEvents>, id: string, userID: st
     }
 
     if (title !== undefined && (typeof title !== "string" || title.trim() == "")) {
-        throw new Error("Validation");
+        throw new Error("Invalid_Title");
+    }
+    if (description !== undefined && (typeof description !== "string" || description.trim() === "")) {
+        throw new Error("Invalid_Description");
+    }
+    if (category !== undefined && (typeof category !== "string" || category.trim() === "" || category.length > 32)) {
+        throw new Error("Invalid_Category");
+    }
+    if (location !== undefined && (typeof location !== "string" || location.trim() === "")) {
+        throw new Error("Invalid_Location");
+    }
+    if (date !== undefined && (typeof date !== "string" || Number.isNaN(Date.parse(date)))) {
+        throw new Error("Invalid_Date");
     }
     if (total_seats !== undefined && (!Number.isInteger(total_seats) || total_seats <= 0)) {
-        throw new Error("Validation");
+        throw new Error("Invalid_Total_Seats");
     }
     if (price !== undefined && (typeof price !== "number" || price < 0)) {
-        throw new Error("Validation");
-    }
-    if (date !== undefined && Number.isNaN(Date.parse(date))) {
-        throw new Error("Validation");
+        throw new Error("Invalid_Price");
     }
 
     let available_seats: number | undefined;
@@ -126,6 +135,9 @@ const updateEventInDB = async (payload: Partial<IEvents>, id: string, userID: st
 
 const deleteEventinDB = async (payload: string, userID: string) => {
     const id = payload;
+    if(!/^\d+$/.test(id)){
+        throw new Error ("Invalid_Id");
+    }
     const eventResult = await pool.query(
         `SELECT id, organizer_id FROM events WHERE id = $1`
         , [id])

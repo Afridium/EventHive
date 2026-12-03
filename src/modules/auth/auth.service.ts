@@ -7,16 +7,16 @@ import config from '../../config/env';
 const createUserInDB = async(payload: IUsers) => {
     const {name, email, password, role} = payload;
     if (typeof name !== "string" || name.trim() === "") {
-        throw new Error("Validation")
+        throw new Error("Invalid_Name")
     };
     if (typeof email !== "string" || email.trim() === "") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Email");
     }
     if (typeof password !== "string" || password.trim() === "") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Password");
     }
     if (role !== undefined && role !== "attendee" && role !== "organizer") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Role");
     }
     const hashedPassword = await bcrypt.hash(password, 10);
     const result = await pool.query(`
@@ -33,17 +33,17 @@ const signInUserInDb = async(payload: {email: string, password: string}) =>{
     //generate jwt token if all exists
     const {email, password} = payload;
     if (typeof email !== "string" || email.trim() === "") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Email");
     }
     if (typeof password !== "string" || password.trim() === "") {
-        throw new Error("Validation");
+        throw new Error("Invalid_Password");
     }
     const user = await pool.query(`
         SELECT id, name, email, password, role FROM users WHERE email = $1
         `, [email.trim().toLowerCase()])
     
         if(user.rowCount === 0){
-            throw new Error("Invalid_Credentials");
+            throw new Error("No_User_Found_With_This_Email");
         }
         const checkPassword = await bcrypt.compareSync(password, user.rows[0].password);
         if(!checkPassword){
